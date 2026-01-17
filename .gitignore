@@ -1,3 +1,2 @@
 /.idea
 /high_performance_bioinformatics_rust/target
-/high_performance_bioinformatics_rust/*.lock
