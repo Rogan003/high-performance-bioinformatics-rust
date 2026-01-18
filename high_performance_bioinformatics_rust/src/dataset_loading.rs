@@ -6,13 +6,13 @@ use crate::model::DatasetEntry;
 
 
 pub fn load_local_dataset(local_path: &str) -> DatasetEntry {
-    let file = File::open(local_path).expect("Failed to open file");
+    let file = File::open(local_path).expect("Failed to open the dataset file");
     let reader = BufReader::new(file);
 
-    serde_json::from_reader(reader).expect("Failed to parse JSON")
+    serde_json::from_reader(reader).expect("Failed to parse dataset JSON. This is not the required dataset entry format.")
 }
 
-// TODO: What happens if the link or the path above happen to not have the dataset? Or to have a dataset in a different format?
+// TODO: What happens if the link or the path above happen to not have the dataset? Or to have a dataset in a different format? Is this what I have now enough?
 pub fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
     let response = get(remote_link).expect("Failed to send dataset download request");
 
