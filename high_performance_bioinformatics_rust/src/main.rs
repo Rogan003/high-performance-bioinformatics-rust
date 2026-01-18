@@ -14,8 +14,9 @@ fn main() {
     println!("{}", query_dataset_entry.sequence);
 
     if config.is_alignment_global {
-        println!("{}", sequence_alignment::needleman_wunsch(&target_dataset_entry.sequence, &query_dataset_entry.sequence).target)
+        println!("{}", sequence_alignment::needleman_wunsch(&target_dataset_entry.sequence, &query_dataset_entry.sequence).query)
     } else {
-
+        let range = sequence_alignment::smith_waterman(&target_dataset_entry.sequence, &query_dataset_entry.sequence).range_on_target;
+        println!("{} - {}", range.0, range.1);
     }
 }

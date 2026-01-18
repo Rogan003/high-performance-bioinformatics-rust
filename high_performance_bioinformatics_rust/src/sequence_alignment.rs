@@ -91,6 +91,65 @@ pub fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
     }
 }
 
-pub fn smith_waterman(target: &str, query: &str) {
+pub struct BestLocalAlignment {
+    pub score: i32,
+    pub range_on_target: (usize, usize),
+}
 
+pub fn smith_waterman(target: &str, query: &str) -> BestLocalAlignment {
+    let mut comparison_matrix = vec![vec![0; query.len() + 1]; target.len() + 1];
+    let target_chars: Vec<u8> = target.bytes().collect();
+    let query_chars: Vec<u8> = query.bytes().collect();
+
+    let mut highest_value = 0;
+    let mut highest_value_index: (usize, usize) = (0, 0);
+
+    for i in 1..=target.len() {
+        for j in 1..=query.len() {
+            let upper_position = comparison_matrix[i - 1][j] + GAP_SCORE;
+            let left_position = comparison_matrix[i][j - 1] + GAP_SCORE;
+            let diagonal_position = comparison_matrix[i - 1][j - 1] + if target_chars[i - 1] == query_chars[j - 1] {
+                MATCH_SCORE
+            } else {
+                MISMATCH_SCORE
+            };
+
+            comparison_matrix[i][j] = max(max(upper_position, left_position), max(diagonal_position, 0));
+
+            if comparison_matrix[i][j] > highest_value {
+                highest_value = comparison_matrix[i][j];
+                highest_value_index = (i, j);
+            }
+        }
+    }
+
+    let target_aligned_last_index = highest_value_index.0;
+
+    let mut highest_value_neighbor = highest_value;
+
+    while highest_value_neighbor > 0 {
+        let target_index = highest_value_index.0;
+        let query_index = highest_value_index.1;
+
+        let upper_position = if target_index > 0 { comparison_matrix[target_index - 1][query_index] } else { 0 };
+        let left_position = if query_index > 0 { comparison_matrix[target_index][query_index - 1] } else { 0 };
+        let diagonal_position = if target_index > 0 && query_index > 0 { comparison_matrix[target_index - 1][query_index - 1] } else { 0 };
+
+        if diagonal_position >= upper_position && diagonal_position >= left_position {
+            highest_value_neighbor = diagonal_position;
+            highest_value_index = (target_index - 1, query_index - 1);
+        } else if upper_position >= left_position {
+            highest_value_neighbor = upper_position;
+            highest_value_index = (target_index - 1, query_index);
+        } else {
+            highest_value_neighbor = left_position;
+            highest_value_index = (target_index, query_index - 1);
+        }
+    }
+
+    BestLocalAlignment {
+        range_on_target: (highest_value_index.0, target_aligned_last_index - 1),
+        // returned values above are indexes, like in programming, it is also an inclusive range
+        score: highest_value,
+    }
 }
