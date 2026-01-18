@@ -1,0 +1,28 @@
+use std::fs::File;
+use std::io::BufReader;
+use reqwest::blocking::get;
+use serde_json::Value;
+use crate::model::DatasetEntry;
+
+
+pub fn load_local_dataset(local_path: &str) -> DatasetEntry {
+    let file = File::open(local_path).expect("Failed to open file");
+    let reader = BufReader::new(file);
+
+    serde_json::from_reader(reader).expect("Failed to parse JSON")
+}
+
+// TODO: What happens if the link or the path above happen to not have the dataset? Or to have a dataset in a different format?
+pub fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
+    let response = get(remote_link).expect("Failed to send dataset download request");
+
+    if !response.status().is_success() {
+        panic!("Dataset downloading failed with status: {}", response.status());
+    }
+
+    let json: Value = response.json().expect("Failed to parse downloaded dataset JSON");
+
+    let row_value = &json["rows"][0]["row"];
+
+    serde_json::from_value(row_value.clone()).expect("Failed to deserialize DatasetEntry")
+}
