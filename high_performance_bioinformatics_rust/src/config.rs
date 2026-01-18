@@ -4,8 +4,7 @@ use serde::Deserialize;
 pub struct Config {
     pub target_dna_sequence: DNASequenceSource,
     pub query_dna_sequence: DNASequenceSource,
-    #[serde(rename = "is_alignment_global")]
-    pub _is_alignment_global: bool,
+    pub is_alignment_global: bool,
 }
 
 #[derive(Debug, Deserialize)]
