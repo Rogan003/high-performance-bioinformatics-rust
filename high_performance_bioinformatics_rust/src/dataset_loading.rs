@@ -5,7 +5,7 @@ use serde_json::Value;
 use crate::model::DatasetEntry;
 
 
-pub fn load_local_dataset(local_path: &str) -> DatasetEntry {
+fn load_local_dataset(local_path: &str) -> DatasetEntry {
     let file = File::open(local_path).expect("Failed to open the dataset file");
     let reader = BufReader::new(file);
 
@@ -13,7 +13,7 @@ pub fn load_local_dataset(local_path: &str) -> DatasetEntry {
 }
 
 // TODO: What happens if the link or the path above happen to not have the dataset? Or to have a dataset in a different format? Is this what I have now enough?
-pub fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
+fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
     let response = get(remote_link).expect("Failed to send dataset download request");
 
     if !response.status().is_success() {
@@ -25,4 +25,12 @@ pub fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
     let row_value = &json["rows"][0]["row"];
 
     serde_json::from_value(row_value.clone()).expect("Failed to deserialize DatasetEntry")
+}
+
+pub fn load_dataset(is_local: bool, path: &str) -> DatasetEntry {
+    if is_local {
+        load_local_dataset(path)
+    } else {
+        load_remote_dataset(path)
+    }
 }
