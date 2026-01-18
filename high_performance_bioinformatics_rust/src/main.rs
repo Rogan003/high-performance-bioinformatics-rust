@@ -14,19 +14,10 @@ fn main() {
     println!("\n");
     println!("{}", query_dataset_entry.sequence);
 
-    if config.is_alignment_global {
-        let aligned_dnas = sequence_alignment::needleman_wunsch(&target_dataset_entry.sequence, &query_dataset_entry.sequence);
-        println!("{}", aligned_dnas.query);
+    let aligned_dnas = sequence_alignment::align_dnas(&target_dataset_entry.sequence, &query_dataset_entry.sequence, config.is_alignment_global);
+    println!("{}", aligned_dnas.query);
 
-        for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
-            println!("{:?}", mutation);
-        }
-    } else {
-        let aligned_dnas = sequence_alignment::smith_waterman(&target_dataset_entry.sequence, &query_dataset_entry.sequence);
-        println!("{}", aligned_dnas.query);
-
-        for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
-            println!("{:?}", mutation);
-        }
+    for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
+        println!("{:?}", mutation);
     }
 }

@@ -14,7 +14,7 @@ pub struct AlignedDNAs {
 // If you want to optimize this memory wise, it is possible to store 4 chars into 1 byte here!
 // Now we store 1 char in 1 byte, but since we only have 4 different possible chars, we can store 4 chars in 1 byte!
 
-pub fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
+fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
     let mut comparison_matrix = vec![vec![0; query.len() + 1]; target.len() + 1];
     let target_chars: Vec<u8> = target.bytes().collect();
     let query_chars: Vec<u8> = query.bytes().collect();
@@ -91,12 +91,7 @@ pub fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
     }
 }
 
-pub struct BestLocalAlignment {
-    pub score: i32,
-    pub range_on_target: (usize, usize),
-}
-
-pub fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
+fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
     let mut comparison_matrix = vec![vec![0; query.len() + 1]; target.len() + 1];
     let target_chars: Vec<u8> = target.bytes().collect();
     let query_chars: Vec<u8> = query.bytes().collect();
@@ -160,5 +155,13 @@ pub fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
         target: aligned_target_vec.into_iter().collect::<String>(),
         query: aligned_query_vec.into_iter().collect::<String>(),
         score: highest_value,
+    }
+}
+
+pub fn align_dnas(target: &str, query: &str, is_global_alignment: bool) -> AlignedDNAs {
+    if is_global_alignment {
+        needleman_wunsch(target, query)
+    } else {
+        smith_waterman(target, query)
     }
 }
