@@ -7,5 +7,5 @@
     "path": "https://datasets-server.huggingface.co/rows?dataset=GustavoHCruz/DNA_coding_regions&config=default&split=train&offset=0&length=1",
     "is_local": false
   },
-  "is_alignment_global": true
+  "is_alignment_global": false
 }

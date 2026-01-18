@@ -96,7 +96,7 @@ pub struct BestLocalAlignment {
     pub range_on_target: (usize, usize),
 }
 
-pub fn smith_waterman(target: &str, query: &str) -> BestLocalAlignment {
+pub fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
     let mut comparison_matrix = vec![vec![0; query.len() + 1]; target.len() + 1];
     let target_chars: Vec<u8> = target.bytes().collect();
     let query_chars: Vec<u8> = query.bytes().collect();
@@ -123,9 +123,9 @@ pub fn smith_waterman(target: &str, query: &str) -> BestLocalAlignment {
         }
     }
 
-    let target_aligned_last_index = highest_value_index.0;
-
     let mut highest_value_neighbor = highest_value;
+    let mut aligned_target_vec: Vec<char> = Vec::with_capacity(target.len() + query.len());
+    let mut aligned_query_vec: Vec<char> = Vec::with_capacity(target.len() + query.len());
 
     while highest_value_neighbor > 0 {
         let target_index = highest_value_index.0;
@@ -136,20 +136,29 @@ pub fn smith_waterman(target: &str, query: &str) -> BestLocalAlignment {
         let diagonal_position = if target_index > 0 && query_index > 0 { comparison_matrix[target_index - 1][query_index - 1] } else { 0 };
 
         if diagonal_position >= upper_position && diagonal_position >= left_position {
+            aligned_target_vec.push(target_chars[target_index - 1] as char);
+            aligned_query_vec.push(query_chars[query_index - 1] as char);
             highest_value_neighbor = diagonal_position;
             highest_value_index = (target_index - 1, query_index - 1);
         } else if upper_position >= left_position {
+            aligned_target_vec.push(target_chars[target_index - 1] as char);
+            aligned_query_vec.push('-');
             highest_value_neighbor = upper_position;
             highest_value_index = (target_index - 1, query_index);
         } else {
+            aligned_target_vec.push('-');
+            aligned_query_vec.push(query_chars[query_index - 1] as char);
             highest_value_neighbor = left_position;
             highest_value_index = (target_index, query_index - 1);
         }
     }
 
-    BestLocalAlignment {
-        range_on_target: (highest_value_index.0, target_aligned_last_index - 1),
-        // returned values above are indexes, like in programming, it is also an inclusive range
+    aligned_target_vec.reverse();
+    aligned_query_vec.reverse();
+
+    AlignedDNAs {
+        target: aligned_target_vec.into_iter().collect::<String>(),
+        query: aligned_query_vec.into_iter().collect::<String>(),
         score: highest_value,
     }
 }

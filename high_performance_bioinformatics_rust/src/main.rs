@@ -2,6 +2,7 @@ mod config;
 mod dataset_loading;
 pub mod model;
 mod sequence_alignment;
+mod mutation_detection;
 
 fn main() {
     let config = config::load_config("../config.json");
@@ -14,9 +15,18 @@ fn main() {
     println!("{}", query_dataset_entry.sequence);
 
     if config.is_alignment_global {
-        println!("{}", sequence_alignment::needleman_wunsch(&target_dataset_entry.sequence, &query_dataset_entry.sequence).query)
+        let aligned_dnas = sequence_alignment::needleman_wunsch(&target_dataset_entry.sequence, &query_dataset_entry.sequence);
+        println!("{}", aligned_dnas.query);
+
+        for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
+            println!("{:?}", mutation);
+        }
     } else {
-        let range = sequence_alignment::smith_waterman(&target_dataset_entry.sequence, &query_dataset_entry.sequence).range_on_target;
-        println!("{} - {}", range.0, range.1);
+        let aligned_dnas = sequence_alignment::smith_waterman(&target_dataset_entry.sequence, &query_dataset_entry.sequence);
+        println!("{}", aligned_dnas.query);
+
+        for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
+            println!("{:?}", mutation);
+        }
     }
 }
