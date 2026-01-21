@@ -3,6 +3,7 @@ mod dataset_loading;
 pub mod model;
 mod sequence_alignment;
 mod mutation_detection;
+mod dna_to_protein;
 
 fn main() {
     let config = config::load_config("../config.json");
@@ -20,4 +21,13 @@ fn main() {
     for mutation in mutation_detection::detect_mutations(&aligned_dnas.target, &aligned_dnas.query) {
         println!("{:?}", mutation);
     }
+
+    let dna = String::from("ATGCGAAGGCTCATGC");
+    println!("{}", dna);
+    let rna = dna_to_protein::transcription(&dna).unwrap_or_else(
+        |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
+    );
+    println!("{}", rna);
+    let protein = dna_to_protein::translation(&rna).unwrap_or_else(|err| panic!("Invalid RNA sequence: {err}"));
+    println!("{}", protein);
 }
