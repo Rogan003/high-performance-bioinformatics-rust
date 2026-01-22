@@ -22,7 +22,7 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    let dna = String::from("ATGCGAAGGCTCATGC");
+    let dna = "ATGCTGTTAGCGTAA";
     println!("{}", dna);
     let rna = dna_to_protein::transcription(&dna).unwrap_or_else(
         |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
