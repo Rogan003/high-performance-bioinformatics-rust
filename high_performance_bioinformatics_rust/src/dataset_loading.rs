@@ -27,10 +27,39 @@ fn load_remote_dataset(remote_link: &str) -> DatasetEntry {
     serde_json::from_value(row_value.clone()).expect("Failed to deserialize DatasetEntry")
 }
 
+fn load_remote_dataset_batch(remote_link: &str) -> Vec<DatasetEntry> {
+    let response = get(remote_link).expect("Failed to send dataset download request");
+
+    if !response.status().is_success() {
+        panic!("Dataset downloading failed with status: {}", response.status());
+    }
+
+    let json: Value = response.json().expect("Failed to parse downloaded dataset JSON");
+
+    let mut entries = Vec::new();
+    if let Some(rows) = json["rows"].as_array() {
+        for row in rows {
+            let row_value = &row["row"];
+            let entry: DatasetEntry = serde_json::from_value(row_value.clone()).expect("Failed to deserialize DatasetEntry");
+            entries.push(entry);
+        }
+    }
+
+    entries
+}
+
 pub fn load_dataset(is_local: bool, path: &str) -> DatasetEntry {
     if is_local {
         load_local_dataset(path)
     } else {
         load_remote_dataset(path)
+    }
+}
+
+pub fn load_dataset_batch(is_local: bool, path: &str) -> Vec<DatasetEntry> {
+    if is_local {
+        vec![load_local_dataset(path)]
+    } else {
+        load_remote_dataset_batch(path)
     }
 }

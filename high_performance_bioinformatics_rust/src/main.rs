@@ -23,12 +23,18 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    let mut training_entries = Vec::new();
-    for i in 500..=600 {
-        training_entries.push(dataset_loading::load_dataset(false, &format!("https://datasets-server.huggingface.co/rows?dataset=GustavoHCruz/DNA_coding_regions&config=default&split=train&offset={i}&length=1")));
-    }
+    // let mut training_entries = Vec::new();
+    // for i in 5..=10 {
+    //     let offset = i * 100;
+    //     let url = format!(
+    //         "https://datasets-server.huggingface.co/rows?dataset=GustavoHCruz/DNA_coding_regions&config=default&split=train&offset={}&length=100",
+    //         offset
+    //     );
+    //     let batch = dataset_loading::load_dataset_batch(false, &url);
+    //     training_entries.extend(batch);
+    // }
     let model_path = "hmm_model.json";
-    cds_prediction::train_and_save_model(vec![target_dataset_entry], model_path);
+    // cds_prediction::train_and_save_model(training_entries, model_path);
     
     let predicted_orfs = cds_prediction::predict_cds(&query_dataset_entry.sequence, model_path);
     for orf in predicted_orfs {
