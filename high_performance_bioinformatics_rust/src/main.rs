@@ -23,17 +23,18 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    let exon_slices: Vec<&str> = target_dataset_entry
+    let exon_slices: String = target_dataset_entry
         .exons
         .iter()
         .map(|e| e.sequence.as_str())
         .collect();
-    let dna = &cds_prediction::extract_all_orfs(exon_slices)[0];
-    println!("{}", dna);
-    let rna = dna_to_protein::transcription(&dna).unwrap_or_else(
-        |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
-    );
-    println!("{}", rna);
-    let protein = dna_to_protein::translation(&rna).unwrap_or_else(|err| panic!("Invalid RNA sequence: {err}"));
-    println!("{}", protein);
+    let slices = cds_prediction::extract_all_orfs(&exon_slices);
+    for &slice in slices.iter() {
+        let rna = dna_to_protein::transcription(slice).unwrap_or_else(
+            |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
+        );
+        let protein = dna_to_protein::translation(&rna).unwrap_or_else(|err| panic!("Invalid RNA sequence: {err}"));
+        println!("{}", protein);
+    }
+
 }

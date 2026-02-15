@@ -1,64 +1,288 @@
-pub fn extract_all_orfs(parts: Vec<&str>) -> Vec<String> {
-    let mut orfs = Vec::new();
+use crate::model::DatasetEntry;
+use serde::{Deserialize, Serialize};
+use std::fs::File;
+use std::io::{BufReader, BufWriter};
 
-    let total_len: usize = parts.iter().map(|s| s.len()).sum();
+#[derive(Serialize, Deserialize, Debug)]
+pub struct HMM {
+    pub transition_probs: [[f64; 2]; 2], // 0: Intron, 1: Exon
+    pub emission_probs: [[f64; 4]; 2],   // 0: A, 1: C, 2: G, 3: T
+    pub start_probs: [f64; 2],
+}
 
-    let get_byte = |mut idx: usize| -> Option<u8> {
-        for part in &parts {
-            if idx < part.len() {
-                return Some(part.as_bytes()[idx]);
-            }
-            idx -= part.len();
-        }
-        None
-    };
-
-    let mut i = 0;
-
-    while i + 3 <= total_len {
-        if let (Some(b0), Some(b1), Some(b2)) =
-            (get_byte(i), get_byte(i + 1), get_byte(i + 2))
-        {
-            if b0 == b'A' && b1 == b'T' && b2 == b'G' {
-                let mut j = i + 3;
-                let mut current_orf = String::from("ATG");
-
-                while j + 3 <= total_len {
-                    let codon = (
-                        get_byte(j),
-                        get_byte(j + 1),
-                        get_byte(j + 2),
-                    );
-
-                    if let (Some(c0), Some(c1), Some(c2)) = codon {
-                        // Stop codons
-                        if (c0 == b'T' && c1 == b'A' && (c2 == b'A' || c2 == b'G'))
-                            || (c0 == b'T' && c1 == b'G' && c2 == b'A')
-                        {
-                            current_orf.push(c0 as char);
-                            current_orf.push(c1 as char);
-                            current_orf.push(c2 as char);
-
-                            orfs.push(current_orf);
-                            i = j + 3;
-                            break;
-                        }
-
-                        current_orf.push(c0 as char);
-                        current_orf.push(c1 as char);
-                        current_orf.push(c2 as char);
-                        j += 3;
-                    } else {
-                        break;
-                    }
-                }
-            } else {
-                i += 1;
-            }
-        } else {
-            break;
+impl HMM {
+    pub fn new() -> Self {
+        HMM {
+            transition_probs: [[0.5, 0.5], [0.5, 0.5]],
+            emission_probs: [[0.25; 4]; 2],
+            start_probs: [0.5, 0.5],
         }
     }
 
+    fn nucleotide_to_idx(n: u8) -> usize {
+        match n {
+            b'A' => 0,
+            b'C' => 1,
+            b'G' => 2,
+            b'T' => 3,
+            _ => 0, // Should not happen with clean data
+        }
+    }
+
+    pub fn train(entries: &Vec<DatasetEntry>) -> Self {
+        let mut hmm = HMM::new();
+
+        // Initialize with supervised counts for better start
+        let mut transition_counts = [[1.0; 2]; 2]; // Pseudocounts
+        let mut emission_counts = [[1.0; 4]; 2];
+        let mut start_counts = [1.0; 2];
+
+        for entry in entries {
+            let seq = entry.sequence.as_bytes();
+            if seq.is_empty() { continue; }
+            
+            // Labels: 1 for Exon, 0 for Intron
+            let mut labels = vec![0; seq.len()];
+            for exon in &entry.exons {
+                for i in exon.start..exon.end {
+                    if i < labels.len() {
+                        labels[i] = 1;
+                    }
+                }
+            }
+
+            start_counts[labels[0]] += 1.0;
+            for i in 0..labels.len() - 1 {
+                transition_counts[labels[i]][labels[i+1]] += 1.0;
+                emission_counts[labels[i]][Self::nucleotide_to_idx(seq[i])] += 1.0;
+            }
+            emission_counts[labels[labels.len()-1]][Self::nucleotide_to_idx(seq[labels.len()-1])] += 1.0;
+        }
+
+        // Normalize initial estimates
+        let s_sum: f64 = start_counts.iter().sum();
+        for i in 0..2 { hmm.start_probs[i] = start_counts[i] / s_sum; }
+        for i in 0..2 {
+            let t_sum: f64 = transition_counts[i].iter().sum();
+            for j in 0..2 { hmm.transition_probs[i][j] = transition_counts[i][j] / t_sum; }
+            let e_sum: f64 = emission_counts[i].iter().sum();
+            for j in 0..4 { hmm.emission_probs[i][j] = emission_counts[i][j] / e_sum; }
+        }
+
+        let all_sequences: Vec<&[u8]> = entries.iter().map(|e| e.sequence.as_bytes()).collect();
+
+        // Baum-Welch implementation (semi-supervised fine-tuning)
+        for _iteration in 0..5 {
+            let mut new_transition_counts = [[0.0; 2]; 2];
+            let mut new_emission_counts = [[0.0; 4]; 2];
+            let mut new_start_counts = [0.0; 2];
+
+            for seq in &all_sequences {
+                let t = seq.len();
+                if t == 0 { continue; }
+
+                // Forward algorithm
+                let mut alpha = vec![[0.0; 2]; t];
+                for i in 0..2 {
+                    alpha[0][i] = hmm.start_probs[i] * hmm.emission_probs[i][Self::nucleotide_to_idx(seq[0])];
+                }
+                for k in 1..t {
+                    for j in 0..2 {
+                        let mut sum = 0.0;
+                        for i in 0..2 {
+                            sum += alpha[k-1][i] * hmm.transition_probs[i][j];
+                        }
+                        alpha[k][j] = sum * hmm.emission_probs[j][Self::nucleotide_to_idx(seq[k])];
+                    }
+                    // Normalize to prevent underflow
+                    let sum: f64 = alpha[k].iter().sum();
+                    if sum > 0.0 {
+                        for i in 0..2 { alpha[k][i] /= sum; }
+                    }
+                }
+
+                // Backward algorithm
+                let mut beta = vec![[0.0; 2]; t];
+                for i in 0..2 { beta[t-1][i] = 1.0; }
+                for k in (0..t-1).rev() {
+                    for i in 0..2 {
+                        let mut sum = 0.0;
+                        for j in 0..2 {
+                            sum += hmm.transition_probs[i][j] * hmm.emission_probs[j][Self::nucleotide_to_idx(seq[k+1])] * beta[k+1][j];
+                        }
+                        beta[k][i] = sum;
+                    }
+                    // Normalize
+                    let sum: f64 = beta[k].iter().sum();
+                    if sum > 0.0 {
+                        for i in 0..2 { beta[k][i] /= sum; }
+                    }
+                }
+
+                // E-step
+                let mut gamma = vec![[0.0; 2]; t];
+                for k in 0..t {
+                    let mut sum = 0.0;
+                    for i in 0..2 {
+                        gamma[k][i] = alpha[k][i] * beta[k][i];
+                        sum += gamma[k][i];
+                    }
+                    if sum > 0.0 {
+                        for i in 0..2 { gamma[k][i] /= sum; }
+                    }
+                }
+
+                let mut xi = vec![[[0.0; 2]; 2]; t - 1];
+                for k in 0..t-1 {
+                    let mut sum = 0.0;
+                    for i in 0..2 {
+                        for j in 0..2 {
+                            xi[k][i][j] = alpha[k][i] * hmm.transition_probs[i][j] * hmm.emission_probs[j][Self::nucleotide_to_idx(seq[k+1])] * beta[k+1][j];
+                            sum += xi[k][i][j];
+                        }
+                    }
+                    if sum > 0.0 {
+                        for i in 0..2 {
+                            for j in 0..2 { xi[k][i][j] /= sum; }
+                        }
+                    }
+                }
+
+                // Accumulate counts
+                for i in 0..2 {
+                    new_start_counts[i] += gamma[0][i];
+                    for k in 0..t-1 {
+                        for j in 0..2 {
+                            new_transition_counts[i][j] += xi[k][i][j];
+                        }
+                    }
+                    for k in 0..t {
+                        new_emission_counts[i][Self::nucleotide_to_idx(seq[k])] += gamma[k][i];
+                    }
+                }
+            }
+
+            // M-step
+            let start_sum: f64 = new_start_counts.iter().sum();
+            for i in 0..2 { hmm.start_probs[i] = new_start_counts[i] / start_sum; }
+
+            for i in 0..2 {
+                let trans_sum: f64 = new_transition_counts[i].iter().sum();
+                for j in 0..2 {
+                    hmm.transition_probs[i][j] = if trans_sum > 0.0 { new_transition_counts[i][j] / trans_sum } else { 0.5 };
+                }
+                let emiss_sum: f64 = new_emission_counts[i].iter().sum();
+                for j in 0..4 {
+                    hmm.emission_probs[i][j] = if emiss_sum > 0.0 { new_emission_counts[i][j] / emiss_sum } else { 0.25 };
+                }
+            }
+        }
+        hmm
+    }
+
+    pub fn save(&self, path: &str) {
+        let file = File::create(path).expect("Failed to create model file");
+        let writer = BufWriter::new(file);
+        serde_json::to_writer(writer, self).expect("Failed to serialize model");
+    }
+
+    pub fn load(path: &str) -> Self {
+        let file = File::open(path).expect("Failed to open model file");
+        let reader = BufReader::new(file);
+        serde_json::from_reader(reader).expect("Failed to deserialize model")
+    }
+
+    pub fn viterbi(&self, seq: &str) -> Vec<usize> {
+        let bytes = seq.as_bytes();
+        let t = bytes.len();
+        if t == 0 { return vec![]; }
+
+        let mut delta = vec![[0.0; 2]; t];
+        let mut psi = vec![[0; 2]; t];
+
+        for i in 0..2 {
+            delta[0][i] = self.start_probs[i].ln() + self.emission_probs[i][Self::nucleotide_to_idx(bytes[0])].ln();
+        }
+
+        for k in 1..t {
+            for j in 0..2 {
+                let mut max_val = f64::NEG_INFINITY;
+                let mut max_state = 0;
+                for i in 0..2 {
+                    let val = delta[k-1][i] + self.transition_probs[i][j].ln();
+                    if val > max_val {
+                        max_val = val;
+                        max_state = i;
+                    }
+                }
+                delta[k][j] = max_val + self.emission_probs[j][Self::nucleotide_to_idx(bytes[k])].ln();
+                psi[k][j] = max_state;
+            }
+        }
+
+        let mut states = vec![0; t];
+        if delta[t-1][0] > delta[t-1][1] {
+            states[t-1] = 0;
+        } else {
+            states[t-1] = 1;
+        }
+
+        for k in (0..t-1).rev() {
+            states[k] = psi[k+1][states[k+1]];
+        }
+
+        states
+    }
+}
+
+pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str) {
+    let hmm = HMM::train(&entries);
+    hmm.save(path);
+}
+
+pub fn predict_cds(dna: &str, model_path: &str) -> String {
+    let hmm = HMM::load(model_path);
+    let states = hmm.viterbi(dna);
+    let bytes = dna.as_bytes();
+    let mut result = String::new();
+
+    for i in 0..states.len() {
+        if states[i] == 1 {
+            result.push(bytes[i] as char);
+        }
+    }
+    result
+}
+
+pub fn extract_all_orfs(dna: &str) -> Vec<&str> {
+    let mut orfs = Vec::new();
+    let bytes = dna.as_bytes();
+    let total_len = bytes.len();
+
+    let mut i = 0;
+    while i + 3 <= total_len {
+        if bytes[i] == b'A' && bytes[i + 1] == b'T' && bytes[i + 2] == b'G' {
+            let mut j = i + 3;
+            while j + 3 <= total_len {
+                let c0 = bytes[j];
+                let c1 = bytes[j+1];
+                let c2 = bytes[j+2];
+
+                if (c0 == b'T' && c1 == b'A' && (c2 == b'A' || c2 == b'G'))
+                    || (c0 == b'T' && c1 == b'G' && c2 == b'A')
+                {
+                    orfs.push(&dna[i..j+3]);
+                    i = j + 3;
+                    break;
+                }
+                j += 3;
+            }
+            if j + 3 > total_len {
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
     orfs
 }
