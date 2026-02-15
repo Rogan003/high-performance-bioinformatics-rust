@@ -4,14 +4,14 @@ use std::fs::File;
 use std::io::{BufReader, BufWriter};
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct HMM {
-    pub transition_probs: [[f64; 2]; 2], // 0: Intron, 1: Exon
-    pub emission_probs: [[f64; 4]; 2],   // 0: A, 1: C, 2: G, 3: T
-    pub start_probs: [f64; 2],
+struct HMM {
+    transition_probs: [[f64; 2]; 2], // 0: Intron, 1: Exon
+    emission_probs: [[f64; 4]; 2],   // 0: A, 1: C, 2: G, 3: T
+    start_probs: [f64; 2],
 }
 
 impl HMM {
-    pub fn new() -> Self {
+    fn new() -> Self {
         HMM {
             transition_probs: [[0.5, 0.5], [0.5, 0.5]],
             emission_probs: [[0.25; 4]; 2],
@@ -29,7 +29,7 @@ impl HMM {
         }
     }
 
-    pub fn train(entries: &Vec<DatasetEntry>) -> Self {
+    fn train(entries: &Vec<DatasetEntry>) -> Self {
         let mut hmm = HMM::new();
 
         // Initialize with supervised counts for better start
@@ -180,19 +180,19 @@ impl HMM {
         hmm
     }
 
-    pub fn save(&self, path: &str) {
+    fn save(&self, path: &str) {
         let file = File::create(path).expect("Failed to create model file");
         let writer = BufWriter::new(file);
         serde_json::to_writer(writer, self).expect("Failed to serialize model");
     }
 
-    pub fn load(path: &str) -> Self {
+    fn load(path: &str) -> Self {
         let file = File::open(path).expect("Failed to open model file");
         let reader = BufReader::new(file);
         serde_json::from_reader(reader).expect("Failed to deserialize model")
     }
 
-    pub fn viterbi(&self, seq: &str) -> Vec<usize> {
+    fn viterbi(&self, seq: &str) -> Vec<usize> {
         let bytes = seq.as_bytes();
         let t = bytes.len();
         if t == 0 { return vec![]; }
@@ -240,21 +240,22 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str) {
     hmm.save(path);
 }
 
-pub fn predict_cds(dna: &str, model_path: &str) -> String {
+pub fn predict_cds(dna: &str, model_path: &str) -> Vec<String> {
     let hmm = HMM::load(model_path);
     let states = hmm.viterbi(dna);
     let bytes = dna.as_bytes();
-    let mut result = String::new();
+    let mut predicted_dna = String::new();
 
     for i in 0..states.len() {
         if states[i] == 1 {
-            result.push(bytes[i] as char);
+            predicted_dna.push(bytes[i] as char);
         }
     }
-    result
+    
+    extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect()
 }
 
-pub fn extract_all_orfs(dna: &str) -> Vec<&str> {
+fn extract_all_orfs(dna: &str) -> Vec<&str> {
     let mut orfs = Vec::new();
     let bytes = dna.as_bytes();
     let total_len = bytes.len();

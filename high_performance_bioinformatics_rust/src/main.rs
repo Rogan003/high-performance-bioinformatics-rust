@@ -23,14 +23,16 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    let exon_slices: String = target_dataset_entry
-        .exons
-        .iter()
-        .map(|e| e.sequence.as_str())
-        .collect();
-    let slices = cds_prediction::extract_all_orfs(&exon_slices);
-    for &slice in slices.iter() {
-        let rna = dna_to_protein::transcription(slice).unwrap_or_else(
+    let mut training_entries = Vec::new();
+    for i in 500..=600 {
+        training_entries.push(dataset_loading::load_dataset(false, &format!("https://datasets-server.huggingface.co/rows?dataset=GustavoHCruz/DNA_coding_regions&config=default&split=train&offset={i}&length=1")));
+    }
+    let model_path = "hmm_model.json";
+    cds_prediction::train_and_save_model(vec![target_dataset_entry], model_path);
+    
+    let predicted_orfs = cds_prediction::predict_cds(&query_dataset_entry.sequence, model_path);
+    for orf in predicted_orfs {
+        let rna = dna_to_protein::transcription(&orf).unwrap_or_else(
             |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
         );
         let protein = dna_to_protein::translation(&rna).unwrap_or_else(|err| panic!("Invalid RNA sequence: {err}"));
