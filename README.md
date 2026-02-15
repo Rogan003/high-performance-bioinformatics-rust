@@ -80,23 +80,23 @@ How to do this? Well, after alignment, we can just follow this rule:
 
 Later in the process, we can analyze how these mutations affect, for example, the protein sequences.
 
-### Gene Prediction
+### Coding Sequence (CDS) Prediction
 
-Genes are the parts of DNA that actually encode proteins. 
-Exons are the expressed sequences within a gene that are translated into protein.
-Gene prediction is the process of identifying genes from DNA sequences.
-Fun fact, only a small amount of human DNA are actually genes! 
+Coding sequences (CDS) are the parts of DNA that actually encode proteins.  
+Genes may contain introns and untranslated regions, but only CDS regions are translated into protein.
+CDS prediction is the process of identifying protein-coding regions from DNA sequences.
+Fun fact: only a small amount of human DNA actually codes for proteins!
 
-How to do this? The input should be a DNA sequence and output a list of gene ranges. 
+How to do this? The input is a DNA sequence and the output is a list of CDS ranges.  
 I will try two approaches and compare them afterwards:
-- Using my own NN, we will iterate over the DNA sequence like a sliding window and for each window
-my NN will predict if that window is part of a gene or not. 
-Consecutive windows that are a part of a gene will be merged.
-- Using a [Hidden Markov Model](https://en.wikipedia.org/wiki/Hidden_Markov_model) that will be trained on labeled DNA sequences
-using the [Baum-Welch](https://en.wikipedia.org/wiki/Baum%E2%80%93Welch_algorithm) algorithm. 
-The [Viterbi](https://en.wikipedia.org/wiki/Viterbi_algorithm) algorithm is applied to find the most likely sequence
-of hidden states (gene or non-gene). 
-Consecutive gene nucleotides are then merged to produce the final list of predicted gene ranges.
+- Using my own NN, we will iterate over the DNA sequence with a sliding window, and for each window
+  the NN will predict whether that window is part of a CDS or not.
+  Consecutive CDS windows will be merged.
+- Using a [Hidden Markov Model](https://en.wikipedia.org/wiki/Hidden_Markov_model) trained on labeled DNA sequences
+  using the [Baum–Welch](https://en.wikipedia.org/wiki/Baum%E2%80%93Welch_algorithm) algorithm.
+  The [Viterbi](https://en.wikipedia.org/wiki/Viterbi_algorithm) algorithm is applied to find the most likely sequence
+  of hidden states (CDS or non-CDS).
+  Consecutive CDS nucleotides are then merged to produce the final list of predicted CDS ranges.
 
 ### DNA -> RNA -> Protein (Transcription & Translation)
 

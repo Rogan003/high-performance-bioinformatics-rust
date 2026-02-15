@@ -4,6 +4,7 @@ pub mod model;
 mod sequence_alignment;
 mod mutation_detection;
 mod dna_to_protein;
+mod cds_prediction;
 
 fn main() {
     let config = config::load_config("../config.json");
@@ -22,7 +23,12 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    let dna = "ATGCTGTTAGCGTAA";
+    let exon_slices: Vec<&str> = target_dataset_entry
+        .exons
+        .iter()
+        .map(|e| e.sequence.as_str())
+        .collect();
+    let dna = &cds_prediction::extract_all_orfs(exon_slices)[0];
     println!("{}", dna);
     let rna = dna_to_protein::transcription(&dna).unwrap_or_else(
         |err| panic!("Invalid DNA nucleotide found in sequence: {err}")
