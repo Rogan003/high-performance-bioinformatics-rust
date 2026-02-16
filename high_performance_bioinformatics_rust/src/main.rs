@@ -5,6 +5,7 @@ mod sequence_alignment;
 mod mutation_detection;
 mod dna_to_protein;
 mod cds_prediction;
+mod neural_network;
 
 fn main() {
     let config = config::load_config("../config.json");
@@ -23,7 +24,7 @@ fn main() {
         println!("{:?}", mutation);
     }
 
-    // let mut training_entries = Vec::new();
+    // let mut training_entries: Vec<model::DatasetEntry> = Vec::new();
     // for i in 5..=10 {
     //     let offset = i * 100;
     //     let url = format!(
@@ -33,10 +34,10 @@ fn main() {
     //     let batch = dataset_loading::load_dataset_batch(false, &url);
     //     training_entries.extend(batch);
     // }
-    let model_path = "hmm_model.json";
-    // cds_prediction::train_and_save_model(training_entries, model_path);
+    let model_path = "nn_model.json";
+    // cds_prediction::train_and_save_model(training_entries, model_path, cds_prediction::PredictionMethod::NN);
     
-    let predicted_orfs = cds_prediction::predict_cds(&query_dataset_entry.sequence, model_path);
+    let predicted_orfs = cds_prediction::predict_cds(&target_dataset_entry.sequence, model_path, cds_prediction::PredictionMethod::NN);
     for orf in predicted_orfs {
         let rna = dna_to_protein::transcription(&orf).unwrap_or_else(
             |err| panic!("Invalid DNA nucleotide found in sequence: {err}")

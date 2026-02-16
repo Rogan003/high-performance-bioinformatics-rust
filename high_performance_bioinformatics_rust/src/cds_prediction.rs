@@ -1,7 +1,14 @@
 use crate::model::DatasetEntry;
+use crate::neural_network::{NeuralNetwork, Activation};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{BufReader, BufWriter};
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy)]
+pub enum PredictionMethod {
+    HMM,
+    NN,
+}
 
 #[derive(Serialize, Deserialize, Debug)]
 struct HMM {
@@ -235,14 +242,88 @@ impl HMM {
     }
 }
 
-pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str) {
-    let hmm = HMM::train(&entries);
-    hmm.save(path);
+pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: PredictionMethod) {
+    match method {
+        PredictionMethod::HMM => {
+            let hmm = HMM::train(&entries);
+            hmm.save(path);
+        }
+        PredictionMethod::NN => {
+            let mut nn = NeuralNetwork::new(0.01);
+            let window_size = 10;
+            nn.add_layer(window_size * 4, 16, Activation::Relu);
+            nn.add_layer(16, 8, Activation::Relu);
+            nn.add_layer(8, 1, Activation::Sigmoid);
+
+            for _epoch in 0..5 {
+                for entry in &entries {
+                    let seq = entry.sequence.as_bytes();
+                    if seq.len() < window_size { continue; }
+                    
+                    let mut labels = vec![0.0; seq.len()];
+                    for exon in &entry.exons {
+                        for i in exon.start..exon.end {
+                            if i < labels.len() { labels[i] = 1.0; }
+                        }
+                    }
+
+                    for i in 0..seq.len() - window_size {
+                        let mut input = Vec::with_capacity(window_size * 4);
+                        for j in 0..window_size {
+                            let one_hot = match seq[i + j] {
+                                b'A' => [1.0, 0.0, 0.0, 0.0],
+                                b'C' => [0.0, 1.0, 0.0, 0.0],
+                                b'G' => [0.0, 0.0, 1.0, 0.0],
+                                b'T' => [0.0, 0.0, 0.0, 1.0],
+                                _ => [0.0, 0.0, 0.0, 0.0],
+                            };
+                            input.extend_from_slice(&one_hot);
+                        }
+                        let target = [labels[i + window_size / 2]];
+                        nn.train(&input, &target);
+                    }
+                }
+            }
+            nn.save(path);
+        }
+    }
 }
 
-pub fn predict_cds(dna: &str, model_path: &str) -> Vec<String> {
-    let hmm = HMM::load(model_path);
-    let states = hmm.viterbi(dna);
+pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> Vec<String> {
+    let states = match method {
+        PredictionMethod::HMM => {
+            let hmm = HMM::load(model_path);
+            hmm.viterbi(dna)
+        }
+        PredictionMethod::NN => {
+            let nn = NeuralNetwork::load(model_path);
+            let window_size = 10;
+            let bytes = dna.as_bytes();
+            let mut labels = vec![0; bytes.len()];
+            
+            if bytes.len() >= window_size {
+                for i in 0..bytes.len() - window_size {
+                    let mut input = Vec::with_capacity(window_size * 4);
+                    for j in 0..window_size {
+                        let one_hot = match bytes[i + j] {
+                            b'A' => [1.0, 0.0, 0.0, 0.0],
+                            b'C' => [0.0, 1.0, 0.0, 0.0],
+                            b'G' => [0.0, 0.0, 1.0, 0.0],
+                            b'T' => [0.0, 0.0, 0.0, 1.0],
+                            _ => [0.0, 0.0, 0.0, 0.0],
+                        };
+                        input.extend_from_slice(&one_hot);
+                    }
+                    let output = nn.feed_forward(&input);
+                    if output[0] > 0.5 {
+                        labels[i + window_size / 2] = 1;
+                    }
+                }
+            }
+            labels
+        }
+    };
+
     let bytes = dna.as_bytes();
     let mut predicted_dna = String::new();
 

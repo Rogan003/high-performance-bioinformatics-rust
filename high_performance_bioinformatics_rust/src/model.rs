@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct DatasetEntry {
     pub accession: String,
     pub organism: String,
@@ -10,7 +10,7 @@ pub struct DatasetEntry {
     pub proteins: Vec<Protein>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Intron {
     pub sequence: String,
     pub start: usize,
@@ -20,7 +20,7 @@ pub struct Intron {
     pub after: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Exon {
     pub sequence: String,
     pub start: usize,
@@ -30,7 +30,7 @@ pub struct Exon {
     pub after: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Protein {
     pub sequence: String,
     pub start: usize,
