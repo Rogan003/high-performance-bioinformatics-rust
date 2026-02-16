@@ -118,8 +118,20 @@ depending on where you start grouping nucleotides into codons (at char 0, 1 or 2
 ### Visualization
 
 Visualization and plotting with Rust will be added wherever appropriate (to see mutations, alignments, compare NN predictions..).
-Plotting will be done with `Plotters` library.
+Plotting will be done with `Plotters` library. Two features will be visualized:
+- **Mutation Distribution**: Shows substitutions, insertions, and deletions along the DNA sequence.
+- **Predicted CDS Regions**: Highlights identified coding sequences within the genome.
 
 ## How to Run
 
-Instructions here will be written when the project enters the finishing phase.
+1. Configure the pipeline in `config.json`. You can enable or disable specific steps:
+   - `run_alignment`: Global or local DNA sequence alignment.
+   - `run_mutation_detection`: Detect SNPs, insertions, and deletions.
+   - `run_cds_prediction`: Predict coding sequences using HMM or Neural Networks.
+   - `run_translation`: Translate predicted ORFs into protein sequences.
+2. Enable visualization in `config.json` to generate plots in the specified `output_dir`.
+3. Run the application:
+   ```bash
+   cd high_performance_bioinformatics_rust
+   cargo run
+   ```
