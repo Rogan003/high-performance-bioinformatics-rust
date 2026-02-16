@@ -68,6 +68,8 @@ The following algorithms will be implemented:
 - [Needleman-Wunsch](https://en.wikipedia.org/wiki/Needleman%E2%80%93Wunsch_algorithm) - used for global alignment
 - [Smith-Waterman](https://en.wikipedia.org/wiki/Smith%E2%80%93Waterman_algorithm) - used for local alignment
 
+**Performance Note**: In Rust, these alignment algorithms are implemented with parallel diagonal processing using the `rayon` library, significantly speeding up the computation for large sequences.
+
 ### Mutation Detection
 
 After alignment, mutation detection will be performed on the aligned sequences. The goal is to detect:

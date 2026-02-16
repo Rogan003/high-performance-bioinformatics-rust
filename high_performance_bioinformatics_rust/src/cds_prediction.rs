@@ -1,6 +1,7 @@
 use crate::model::DatasetEntry;
 use crate::neural_network::{NeuralNetwork, Activation};
 use serde::{Deserialize, Serialize};
+use indicatif::{ProgressBar, ProgressStyle};
 use std::fs::File;
 use std::io::{BufReader, BufWriter};
 
@@ -255,6 +256,16 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
             nn.add_layer(16, 8, Activation::Relu);
             nn.add_layer(8, 1, Activation::Sigmoid);
 
+            let total_steps: usize = entries.iter()
+                .map(|e| if e.sequence.len() >= window_size { e.sequence.len() - window_size } else { 0 })
+                .sum();
+            
+            let pb = ProgressBar::new((total_steps * 5) as u64);
+            pb.set_style(ProgressStyle::default_bar()
+                .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({eta})")
+                .unwrap()
+                .progress_chars("#>-"));
+
             for _epoch in 0..5 {
                 for entry in &entries {
                     let seq = entry.sequence.as_bytes();
@@ -281,9 +292,11 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                         }
                         let target = [labels[i + window_size / 2]];
                         nn.train(&input, &target);
+                        pb.inc(1);
                     }
                 }
             }
+            pb.finish_with_message("Training complete");
             nn.save(path);
         }
     }
