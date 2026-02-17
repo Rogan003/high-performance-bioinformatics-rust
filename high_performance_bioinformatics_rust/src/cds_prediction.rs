@@ -270,7 +270,7 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                 for entry in &entries {
                     let seq = entry.sequence.as_bytes();
                     if seq.len() < window_size { continue; }
-                    
+
                     let mut labels = vec![0.0; seq.len()];
                     for exon in &entry.exons {
                         for i in exon.start..exon.end {
@@ -279,7 +279,7 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                     }
 
                     for i in (0..seq.len() - window_size).step_by(5) {
-                        let mut input = vec![0.0; window_size * 4];
+                        let mut input = Vec::with_capacity(window_size * 4);
                         for j in 0..window_size {
                             let one_hot = match seq[i + j] {
                                 b'A' => [1.0, 0.0, 0.0, 0.0],
