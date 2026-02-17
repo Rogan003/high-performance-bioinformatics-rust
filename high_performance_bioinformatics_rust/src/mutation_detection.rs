@@ -1,4 +1,4 @@
-#[derive(Debug)] // TODO: Maybe remove this after you are done with development
+#[derive(Debug)]
 pub enum Mutation {
     Insertion(usize),
     Deletion(usize),
