@@ -251,13 +251,13 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
         }
         PredictionMethod::NN => {
             let mut nn = NeuralNetwork::new(0.01);
-            let window_size = 50;
-            nn.add_layer(window_size * 4, 64, Activation::Relu);
-            nn.add_layer(64, 32, Activation::Relu);
-            nn.add_layer(32, 1, Activation::Sigmoid);
+            let window_size = 10;
+            nn.add_layer(window_size * 4, 16, Activation::Relu);
+            nn.add_layer(16, 8, Activation::Relu);
+            nn.add_layer(8, 1, Activation::Sigmoid);
 
             let total_steps: usize = entries.iter()
-                .map(|e| if e.sequence.len() >= window_size { (e.sequence.len() - window_size) / 5 } else { 0 })
+                .map(|e| if e.sequence.len() >= window_size { e.sequence.len() - window_size } else { 0 })
                 .sum();
             
             let pb = ProgressBar::new((total_steps * 5) as u64);
@@ -278,7 +278,7 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                         }
                     }
 
-                    for i in (0..seq.len() - window_size).step_by(5) {
+                    for i in 0..seq.len() - window_size {
                         let mut input = Vec::with_capacity(window_size * 4);
                         for j in 0..window_size {
                             let one_hot = match seq[i + j] {
@@ -310,7 +310,7 @@ pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> Vec
         }
         PredictionMethod::NN => {
             let nn = NeuralNetwork::load(model_path);
-            let window_size = 50;
+            let window_size = 10;
             let bytes = dna.as_bytes();
             let mut labels = vec![0; bytes.len()];
             

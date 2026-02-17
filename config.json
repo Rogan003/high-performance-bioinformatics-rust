@@ -12,9 +12,9 @@
     "run_alignment": true,
     "run_mutation_detection": true,
     "run_cds_prediction": true,
-    "cds_prediction_method": "HMM",
+    "cds_prediction_method": "NN",
     "train_model": false,
-    "model_path": "hmm_model.json",
+    "model_path": "nn_model.json",
     "run_transcription_translation": true
   },
   "visualization": {
