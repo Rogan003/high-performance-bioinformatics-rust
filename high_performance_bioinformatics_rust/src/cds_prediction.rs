@@ -279,8 +279,8 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                         }
                     }
 
+                    let mut input = [0.0; 40];
                     for i in 0..seq.len() - window_size {
-                        let mut input = Vec::with_capacity(window_size * 4);
                         for j in 0..window_size {
                             let one_hot = match seq[i + j] {
                                 b'A' => [1.0, 0.0, 0.0, 0.0],
@@ -289,7 +289,7 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
                                 b'T' => [0.0, 0.0, 0.0, 1.0],
                                 _ => [0.0, 0.0, 0.0, 0.0],
                             };
-                            input.extend_from_slice(&one_hot);
+                            input[j * 4..(j + 1) * 4].copy_from_slice(&one_hot);
                         }
                         let target = [labels[i + window_size / 2]];
                         nn.train(&input, &target);
@@ -316,8 +316,8 @@ pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> (Ve
             let mut labels = vec![0; bytes.len()];
             
             if bytes.len() >= window_size {
+                let mut input = vec![0.0; window_size * 4];
                 for i in 0..bytes.len() - window_size {
-                    let mut input = Vec::with_capacity(window_size * 4);
                     for j in 0..window_size {
                         let one_hot = match bytes[i + j] {
                             b'A' => [1.0, 0.0, 0.0, 0.0],
@@ -326,7 +326,7 @@ pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> (Ve
                             b'T' => [0.0, 0.0, 0.0, 1.0],
                             _ => [0.0, 0.0, 0.0, 0.0],
                         };
-                        input.extend_from_slice(&one_hot);
+                        input[j * 4..(j + 1) * 4].copy_from_slice(&one_hot);
                     }
                     let output = nn.feed_forward(&input);
                     if output[0] > 0.5 {
@@ -367,7 +367,7 @@ pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMetho
                 let results: Vec<usize> = (0..bytes.len() - window_size)
                     .into_par_iter()
                     .filter_map(|i| {
-                        let mut input = Vec::with_capacity(window_size * 4);
+                        let mut input = [0.0; 40]; // window_size * 4 = 10 * 4
                         for j in 0..window_size {
                             let one_hot = match bytes[i + j] {
                                 b'A' => [1.0, 0.0, 0.0, 0.0],
@@ -376,7 +376,7 @@ pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMetho
                                 b'T' => [0.0, 0.0, 0.0, 1.0],
                                 _ => [0.0, 0.0, 0.0, 0.0],
                             };
-                            input.extend_from_slice(&one_hot);
+                            input[j * 4..(j + 1) * 4].copy_from_slice(&one_hot);
                         }
                         let output = nn.feed_forward(&input);
                         if output[0] > 0.5 {
