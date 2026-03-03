@@ -6,6 +6,8 @@ pub struct Config {
     pub target_dna_sequence: DNASequenceSource,
     pub query_dna_sequence: DNASequenceSource,
     pub is_alignment_global: bool,
+    pub execution_mode: String,
+    pub num_threads: usize,
     pub pipeline: PipelineConfig,
     pub visualization: VisualizationConfig,
 }

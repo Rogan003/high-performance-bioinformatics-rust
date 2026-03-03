@@ -1,4 +1,6 @@
-#[derive(Debug)]
+use rayon::prelude::*;
+
+#[derive(Debug, Clone, Copy)]
 pub enum Mutation {
     Insertion(usize),
     Deletion(usize),
@@ -30,4 +32,29 @@ pub fn detect_mutations(aligned_target: &str, aligned_query: &str) -> Vec<Mutati
     }
 
     mutations
+}
+
+pub fn detect_mutations_parallel(aligned_target: &str, aligned_query: &str) -> Vec<Mutation> {
+    let target_bytes = aligned_target.as_bytes();
+    let query_bytes = aligned_query.as_bytes();
+
+    (0..target_bytes.len())
+        .into_par_iter()
+        .filter_map(|i| {
+            let target_char = target_bytes[i];
+            let query_char = query_bytes[i];
+
+            if target_char != query_char {
+                if target_char == b'-' {
+                    Some(Mutation::Insertion(i))
+                } else if query_char == b'-' {
+                    Some(Mutation::Deletion(i))
+                } else {
+                    Some(Mutation::Substitution(i))
+                }
+            } else {
+                None
+            }
+        })
+        .collect()
 }

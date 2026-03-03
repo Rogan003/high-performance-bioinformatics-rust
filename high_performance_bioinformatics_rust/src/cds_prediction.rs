@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use indicatif::{ProgressBar, ProgressStyle};
 use std::fs::File;
 use std::io::{BufReader, BufWriter};
+use rayon::prelude::*;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy)]
 pub enum PredictionMethod {
@@ -331,6 +332,62 @@ pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> Vec
                     if output[0] > 0.5 {
                         labels[i + window_size / 2] = 1;
                     }
+                }
+            }
+            labels
+        }
+    };
+
+    let bytes = dna.as_bytes();
+    let mut predicted_dna = String::new();
+
+    for i in 0..states.len() {
+        if states[i] == 1 {
+            predicted_dna.push(bytes[i] as char);
+        }
+    }
+    
+    extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect()
+}
+
+pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMethod) -> Vec<String> {
+    let states = match method {
+        PredictionMethod::HMM => {
+            let hmm = HMM::load(model_path);
+            hmm.viterbi(dna)
+        }
+        PredictionMethod::NN => {
+            let nn = NeuralNetwork::load(model_path);
+            let window_size = 10;
+            let bytes = dna.as_bytes();
+            let mut labels = vec![0; bytes.len()];
+            
+            if bytes.len() >= window_size {
+                let results: Vec<usize> = (0..bytes.len() - window_size)
+                    .into_par_iter()
+                    .filter_map(|i| {
+                        let mut input = Vec::with_capacity(window_size * 4);
+                        for j in 0..window_size {
+                            let one_hot = match bytes[i + j] {
+                                b'A' => [1.0, 0.0, 0.0, 0.0],
+                                b'C' => [0.0, 1.0, 0.0, 0.0],
+                                b'G' => [0.0, 0.0, 1.0, 0.0],
+                                b'T' => [0.0, 0.0, 0.0, 1.0],
+                                _ => [0.0, 0.0, 0.0, 0.0],
+                            };
+                            input.extend_from_slice(&one_hot);
+                        }
+                        let output = nn.feed_forward(&input);
+                        if output[0] > 0.5 {
+                            Some(i + window_size / 2)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+
+                for pos in results {
+                    labels[pos] = 1;
                 }
             }
             labels
