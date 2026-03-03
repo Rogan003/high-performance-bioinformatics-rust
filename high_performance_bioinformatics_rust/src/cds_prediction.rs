@@ -303,7 +303,7 @@ pub fn train_and_save_model(entries: Vec<DatasetEntry>, path: &str, method: Pred
     }
 }
 
-pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> Vec<String> {
+pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> (Vec<String>, Vec<usize>) {
     let states = match method {
         PredictionMethod::HMM => {
             let hmm = HMM::load(model_path);
@@ -347,10 +347,11 @@ pub fn predict_cds(dna: &str, model_path: &str, method: PredictionMethod) -> Vec
         }
     }
     
-    extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect()
+    let orfs = extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect();
+    (orfs, states)
 }
 
-pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMethod) -> Vec<String> {
+pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMethod) -> (Vec<String>, Vec<usize>) {
     let states = match method {
         PredictionMethod::HMM => {
             let hmm = HMM::load(model_path);
@@ -403,7 +404,8 @@ pub fn predict_cds_parallel(dna: &str, model_path: &str, method: PredictionMetho
         }
     }
     
-    extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect()
+    let orfs = extract_all_orfs(&predicted_dna).into_iter().map(|s| s.to_string()).collect();
+    (orfs, states)
 }
 
 fn extract_all_orfs(dna: &str) -> Vec<&str> {

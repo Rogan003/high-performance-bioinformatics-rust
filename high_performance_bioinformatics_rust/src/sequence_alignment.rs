@@ -58,16 +58,22 @@ fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
             continue;
         }
 
+        let current_score = comparison_matrix[target_index][query_index];
         let upper_position = comparison_matrix[target_index - 1][query_index];
         let left_position = comparison_matrix[target_index][query_index - 1];
         let diagonal_position = comparison_matrix[target_index - 1][query_index - 1];
 
-        if diagonal_position >= upper_position && diagonal_position >= left_position {
+        if target_chars[target_index - 1] == query_chars[query_index - 1] && current_score == diagonal_position + MATCH_SCORE {
             aligned_target_vec.push(target_chars[target_index - 1] as char);
             aligned_query_vec.push(query_chars[query_index - 1] as char);
             target_index -= 1;
             query_index -= 1;
-        } else if upper_position >= left_position {
+        } else if current_score == diagonal_position + MISMATCH_SCORE {
+            aligned_target_vec.push(target_chars[target_index - 1] as char);
+            aligned_query_vec.push(query_chars[query_index - 1] as char);
+            target_index -= 1;
+            query_index -= 1;
+        } else if current_score == upper_position + GAP_SCORE {
             aligned_target_vec.push(target_chars[target_index - 1] as char);
             aligned_query_vec.push('-');
             target_index -= 1;
@@ -123,26 +129,35 @@ fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
         let target_index = highest_value_index.0;
         let query_index = highest_value_index.1;
 
-        let upper_position = if target_index > 0 { comparison_matrix[target_index - 1][query_index] } else { 0 };
-        let left_position = if query_index > 0 { comparison_matrix[target_index][query_index - 1] } else { 0 };
-        let diagonal_position = if target_index > 0 && query_index > 0 { comparison_matrix[target_index - 1][query_index - 1] } else { 0 };
+        if target_index == 0 || query_index == 0 { break; }
 
-        if diagonal_position >= upper_position && diagonal_position >= left_position {
+        let current_score = comparison_matrix[target_index][query_index];
+        let diag = comparison_matrix[target_index - 1][query_index - 1];
+        let up = comparison_matrix[target_index - 1][query_index];
+        let left = comparison_matrix[target_index][query_index - 1];
+
+        if target_chars[target_index - 1] == query_chars[query_index - 1] && current_score == diag + MATCH_SCORE {
             aligned_target_vec.push(target_chars[target_index - 1] as char);
             aligned_query_vec.push(query_chars[query_index - 1] as char);
-            highest_value_neighbor = diagonal_position;
             highest_value_index = (target_index - 1, query_index - 1);
-        } else if upper_position >= left_position {
+        } else if current_score == diag + MISMATCH_SCORE {
+            aligned_target_vec.push(target_chars[target_index - 1] as char);
+            aligned_query_vec.push(query_chars[query_index - 1] as char);
+            highest_value_index = (target_index - 1, query_index - 1);
+        } else if current_score == up + GAP_SCORE {
             aligned_target_vec.push(target_chars[target_index - 1] as char);
             aligned_query_vec.push('-');
-            highest_value_neighbor = upper_position;
             highest_value_index = (target_index - 1, query_index);
-        } else {
+        } else if current_score == left + GAP_SCORE {
             aligned_target_vec.push('-');
             aligned_query_vec.push(query_chars[query_index - 1] as char);
-            highest_value_neighbor = left_position;
             highest_value_index = (target_index, query_index - 1);
+        } else {
+            aligned_target_vec.push(target_chars[target_index - 1] as char);
+            aligned_query_vec.push(query_chars[query_index - 1] as char);
+            highest_value_index = (target_index - 1, query_index - 1);
         }
+        highest_value_neighbor = comparison_matrix[highest_value_index.0][highest_value_index.1];
     }
 
     aligned_target_vec.reverse();

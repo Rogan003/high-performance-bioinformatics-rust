@@ -78,20 +78,20 @@ pub fn run(config: &Config) {
         }
     }
 
-    let predicted_orfs = if config.pipeline.run_cds_prediction {
-        let orfs = cds_prediction::predict_cds(&target_dataset_entry.sequence, &config.pipeline.model_path, config.pipeline.cds_prediction_method);
+    let (predicted_orfs, _states) = if config.pipeline.run_cds_prediction {
+        let (orfs, states) = cds_prediction::predict_cds(&target_dataset_entry.sequence, &config.pipeline.model_path, config.pipeline.cds_prediction_method);
         println!("\nPredicted ORFs count: {}", orfs.len());
 
         if config.visualization.enabled && config.visualization.plot_cds {
             let output = format!("{}/cds_regions_sequential.png", config.visualization.output_dir);
-            if let Err(e) = visualization::plot_cds_regions(target_dataset_entry.sequence.len(), &orfs, &target_dataset_entry.sequence, &output) {
+            if let Err(e) = visualization::plot_cds_regions(&states, &output) {
                 eprintln!("Failed to plot CDS regions: {}", e);
             } else {
                 println!("CDS regions plot saved to {}", output);
             }
         }
-        Some(orfs)
-    } else { None };
+        (Some(orfs), Some(states))
+    } else { (None, None) };
 
     if config.pipeline.run_transcription_translation {
         if let Some(orfs) = predicted_orfs {

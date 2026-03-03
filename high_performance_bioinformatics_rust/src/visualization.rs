@@ -54,12 +54,13 @@ pub fn plot_mutation_distribution(mutations: &[Mutation], seq_len: usize, output
     Ok(())
 }
 
-pub fn plot_cds_regions(dna_len: usize, predicted_orfs: &[String], original_sequence: &str, output_path: &str) -> Result<(), String> {
+pub fn plot_cds_regions(states: &[usize], output_path: &str) -> Result<(), String> {
     let path = Path::new(output_path);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
 
+    let dna_len = states.len();
     let root = BitMapBackend::new(output_path, (1024, 400)).into_drawing_area();
     root.fill(&WHITE).map_err(|e| e.to_string())?;
 
@@ -72,15 +73,20 @@ pub fn plot_cds_regions(dna_len: usize, predicted_orfs: &[String], original_sequ
 
     chart.configure_mesh().draw().map_err(|e| e.to_string())?;
     
-    for orf in predicted_orfs {
-        let mut start = 0;
-        while let Some(idx) = original_sequence[start..].find(orf) {
-            let actual_idx = start + idx;
+    let mut i = 0;
+    while i < states.len() {
+        if states[i] == 1 {
+            let start = i;
+            while i < states.len() && states[i] == 1 {
+                i += 1;
+            }
+            let end = i;
             chart.draw_series(std::iter::once(Rectangle::new(
-                [(actual_idx, 0), (actual_idx + orf.len(), 1)],
+                [(start, 0), (end, 1)],
                 CYAN.mix(0.5).filled()
             ))).map_err(|e| e.to_string())?;
-            start = actual_idx + 1;
+        } else {
+            i += 1;
         }
     }
 

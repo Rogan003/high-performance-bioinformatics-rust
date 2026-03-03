@@ -107,12 +107,11 @@ pub fn run(config: &Config) {
         }
 
         if config.visualization.enabled && config.visualization.plot_cds {
-            if let Some(orfs) = &predicted_orfs {
+            if let Some((_orfs, states)) = &predicted_orfs {
                 let output = format!("{}/cds_regions_parallel.png", config.visualization.output_dir);
-                let target_len = target_dataset_entry.sequence.len();
-                let seq = target_dataset_entry.sequence.clone();
+                let states = states.clone();
                 s.spawn(move |_| {
-                    if let Err(e) = visualization::plot_cds_regions(target_len, orfs, &seq, &output) {
+                    if let Err(e) = visualization::plot_cds_regions(&states, &output) {
                         eprintln!("Failed to plot CDS regions: {}", e);
                     } else {
                         println!("CDS regions plot saved to {}", output);
@@ -123,7 +122,7 @@ pub fn run(config: &Config) {
     });
 
     if config.pipeline.run_transcription_translation {
-        if let Some(orfs) = predicted_orfs {
+        if let Some((orfs, _states)) = predicted_orfs {
             println!("\nTranslating Predicted ORFs to Proteins in parallel:");
             let proteins: Vec<String> = orfs.into_par_iter()
                 .map(|orf| {

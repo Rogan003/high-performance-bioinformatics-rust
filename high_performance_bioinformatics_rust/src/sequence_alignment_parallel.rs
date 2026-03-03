@@ -84,19 +84,18 @@ fn needleman_wunsch(target: &str, query: &str) -> AlignedDNAs {
             aligned_query_vec.push(query_bytes[query_index - 1] as char);
             target_index -= 1;
             query_index -= 1;
+        } else if current_score == diagonal_position + MISMATCH_SCORE {
+            aligned_target_vec.push(target_bytes[target_index - 1] as char);
+            aligned_query_vec.push(query_bytes[query_index - 1] as char);
+            target_index -= 1;
+            query_index -= 1;
         } else if current_score == upper_position + GAP_SCORE {
             aligned_target_vec.push(target_bytes[target_index - 1] as char);
             aligned_query_vec.push('-');
             target_index -= 1;
-        } else if current_score == left_position + GAP_SCORE {
+        } else {
             aligned_target_vec.push('-');
             aligned_query_vec.push(query_bytes[query_index - 1] as char);
-            query_index -= 1;
-        } else {
-            // Fallback to match/mismatch if others don't match exactly (e.g. mismatch case)
-            aligned_target_vec.push(target_bytes[target_index - 1] as char);
-            aligned_query_vec.push(query_bytes[query_index - 1] as char);
-            target_index -= 1;
             query_index -= 1;
         }
     }
@@ -189,7 +188,6 @@ fn smith_waterman(target: &str, query: &str) -> AlignedDNAs {
             aligned_query_vec.push(query_bytes[j - 1] as char);
             current_index = (i, j - 1);
         } else {
-            // Fallback
             aligned_target_vec.push(target_bytes[i - 1] as char);
             aligned_query_vec.push(query_bytes[j - 1] as char);
             current_index = (i - 1, j - 1);
