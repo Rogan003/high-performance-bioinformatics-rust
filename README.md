@@ -5,18 +5,16 @@ Veselin Roganović - SV 36/2022
 
 ## Brief Project Description
 
-This is a university project written in Rust (and a bit of Python) for the course `Advanced Programming Techniques`, intended to achieve the maximum grade (10).
+This is a university project written in Rust for the course `Advanced Programming Techniques`, intended to achieve the maximum grade (10).
 
 What problem does this project solve? The problem of efficiently analyzing DNA to identify functional regions (genes/exons),
 detect mutations, and visualize genomic features, 
-while exploring performance differences between Rust and Python implementations 
+while exploring performance differences between sequential and parallel Rust implementations 
 and evaluating predictive models with neural networks.
 
-This project will have a few bioinformatics related features in Rust (and Python).
-It will be a console application with a few plots/reports.
-They will be explained in more detail in the following section.
-In short, this project will consist of popular genomic and protein analysis algorithms and their visualization.
-This includes, sequence alignment, mutation detection, gene prediction and so on.
+This project features popular genomic and protein analysis algorithms and their visualization in Rust.
+It is a console application with two execution modes: **sequential** and **parallel**.
+Features include sequence alignment, mutation detection, gene prediction, and more.
 
 A DNA sequence is essentially a long string composed of four nucleotides: A, C, G, and T. 
 While this representation seems simple, DNA carries the fundamental instructions for life. 
@@ -24,13 +22,12 @@ It determines which proteins are produced in our cells, how cells replicate, and
 These processes follow specific biological rules, and by analyzing DNA sequences, 
 we can uncover patterns and insights about these rules and their effects on cellular function.
 
-All of this will be done in Rust, however, computation heavy algorithms (most of the features) will also be written in Python
-and the performance of the two languages will then be compared.
+Everything is implemented in Rust, utilizing high-performance libraries like `rayon` for parallelization. 
+The project compares a sequential approach with a parallelized one to demonstrate the performance benefits of concurrent processing in bioinformatics.
 
-On top of that, a neural network will be implemented from scratch to perform certain predictions.
-That NN will be compared to PyTorch and TensorFlow NN implementations.
+On top of that, a neural network is implemented from scratch in Rust to perform certain predictions.
 
-All of these features mentioned in the next section can be run either as a pipeline (that can be configured to run a few steps concurrently)
+All of these features mentioned in the next section can be run either as a pipeline (that can be configured to run sequentially or in parallel)
 or as a single step (single feature).
 
 ## Features
@@ -64,11 +61,11 @@ Similarities can indicate:
 - Functional regions (genes, exons)
 - Evolutionary relationships (e.g similarity between species such as humans and mice)
 
-The following algorithms will be implemented:
+The following algorithms are implemented:
 - [Needleman-Wunsch](https://en.wikipedia.org/wiki/Needleman%E2%80%93Wunsch_algorithm) - used for global alignment
 - [Smith-Waterman](https://en.wikipedia.org/wiki/Smith%E2%80%93Waterman_algorithm) - used for local alignment
 
-**Performance Note**: In Rust, these alignment algorithms are implemented with parallel diagonal processing using the `rayon` library, significantly speeding up the computation for large sequences.
+**Performance Note**: In the parallel version, these alignment algorithms use parallel processing techniques to significantly speed up computation for large sequences.
 
 ### Mutation Detection
 
@@ -90,43 +87,30 @@ CDS prediction is the process of identifying protein-coding regions from DNA seq
 Fun fact: only a small amount of human DNA actually codes for proteins!
 
 How to do this? The input is a DNA sequence and the output is a list of CDS ranges.  
-I will try two approaches and compare them afterwards:
-- Using my own NN, we will iterate over the DNA sequence with a sliding window, and for each window
-  the NN will predict whether that window is part of a CDS or not.
-  Consecutive CDS windows will be merged.
-- Using a [Hidden Markov Model](https://en.wikipedia.org/wiki/Hidden_Markov_model) trained on labeled DNA sequences
-  using the [Baum–Welch](https://en.wikipedia.org/wiki/Baum%E2%80%93Welch_algorithm) algorithm.
-  The [Viterbi](https://en.wikipedia.org/wiki/Viterbi_algorithm) algorithm is applied to find the most likely sequence
-  of hidden states (CDS or non-CDS).
-  Consecutive CDS nucleotides are then merged to produce the final list of predicted CDS ranges.
+The project implements two approaches and compares them:
+- Using a custom Neural Network (NN) implemented from scratch. It iterates over the DNA sequence with a sliding window, and for each window, the NN predicts whether it is part of a CDS.
+- Using a [Hidden Markov Model](https://en.wikipedia.org/wiki/Hidden_Markov_model) trained on labeled DNA sequences using the [Baum–Welch](https://en.wikipedia.org/wiki/Baum%E2%80%93Welch_algorithm) algorithm. The [Viterbi](https://en.wikipedia.org/wiki/Viterbi_algorithm) algorithm is applied to find the most likely sequence of hidden states (CDS or non-CDS).
 
 ### DNA -> RNA -> Protein (Transcription & Translation)
 
-We can analyze previously predicted genes and see which proteins will they produce.
-Interestingly, we can combine this with discovered mutations, to see how a mutation influences the proteins.
+We can analyze previously predicted genes and see which proteins they will produce.
+Interestingly, we can combine this with discovered mutations to see how a mutation influences the proteins.
 
-Transcription and translation will be performed according to their respective (very simple) rules:
-- DNA -> RNA (Transcription): Every nucleotide (char) in DNA is replaced with a corresponding RNA nucleotide (char).
-- RNA -> Protein (Translation): RNA sequence is read in consecutive groups of three nucleotides (3 chars, called codons),
-and each codon is mapped to its corresponding amino acid according to the genetic code,
-producing the final protein sequence.
-
-Even though this seems simple, there are some edge cases that can happen, for example:
-- Predicted genes sometimes don’t perfectly match real coding regions.
-The sequence might lack a start codon at the very beginning or have extra nucleotides before the first start codon.
-- A DNA sequence can be read in three possible frames per strand,
-depending on where you start grouping nucleotides into codons (at char 0, 1 or 2).
+Transcription and translation follow their respective biological rules:
+- DNA -> RNA (Transcription): Every nucleotide (char) in DNA is replaced with its corresponding RNA nucleotide.
+- RNA -> Protein (Translation): RNA sequence is read in consecutive groups of three nucleotides (codons), and each codon is mapped to its corresponding amino acid, producing the protein sequence.
 
 ### Visualization
 
-Visualization and plotting with Rust will be added wherever appropriate (to see mutations, alignments, compare NN predictions..).
-Plotting will be done with `Plotters` library. Two features will be visualized:
+Plotting is done with the `Plotters` library. Two features are visualized:
 - **Mutation Distribution**: Shows substitutions, insertions, and deletions along the DNA sequence.
 - **Predicted CDS Regions**: Highlights identified coding sequences within the genome.
 
 ## How to Run
 
-1. Configure the pipeline in `config.json`. You can enable or disable specific steps:
+1. Configure the pipeline in `config.json`. You can enable or disable specific steps and choose the execution mode:
+   - `execution_mode`: Set to `"parallel"` or `"sequential"`.
+   - `num_threads`: Number of threads to use in parallel mode.
    - `run_alignment`: Global or local DNA sequence alignment.
    - `run_mutation_detection`: Detect SNPs, insertions, and deletions.
    - `run_cds_prediction`: Predict coding sequences using HMM or Neural Networks.

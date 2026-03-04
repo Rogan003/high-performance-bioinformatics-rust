@@ -1,0 +1,189 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{pgfplots}
+\usepackage{graphicx}
+\usepackage{float}
+
+\pgfplotsset{compat=1.18}
+
+\title{Parallelization Performance Report: DNA Analysis Pipeline}
+\author{Veselin Roganović}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This report evaluates the performance of the DNA analysis pipeline implemented in Rust. We compare the execution time of the sequential implementation against the parallelized version across various thread counts. The goal is to identify the scaling characteristics and the optimal configuration for high-performance bioinformatics processing.
+
+\section{Test Configuration}
+The tests were performed using a consistent pipeline configuration, as shown in the following screenshot of the \texttt{config.json} file (only execution mode and number of threads were changed).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{config.png}
+    \caption{Configuration used for performance testing.}
+    \label{fig:config}
+\end{figure}
+
+\section{Performance Results}
+
+\subsection{Execution Times by Configuration}
+The following charts show the duration of three separate run attempts for each configuration.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Sequential Run Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 10.12) (Attempt 2, 8.25) (Attempt 3, 7.95)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (1 Thread) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 8.29) (Attempt 2, 8.13) (Attempt 3, 8.39)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (2 Threads) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 6.92) (Attempt 2, 6.21) (Attempt 3, 6.32)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (4 Threads) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 6.37) (Attempt 2, 5.22) (Attempt 3, 5.38)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (6 Threads) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 6.80) (Attempt 2, 5.86) (Attempt 3, 5.98)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (8 Threads) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 5.92) (Attempt 2, 6.24) (Attempt 3, 6.03)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            ylabel={Time (s)},
+            symbolic x coords={Attempt 1, Attempt 2, Attempt 3},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            title={Parallel Run (10 Threads) Durations}
+        ]
+            \addplot coordinates {(Attempt 1, 6.47) (Attempt 2, 6.16) (Attempt 3, 6.20)};
+        \end{axis}
+    \end{tikzpicture}
+\end{figure}
+
+\subsection{Average Performance Comparison}
+The following line chart compares the average execution time for each configuration.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            xlabel={Number of Threads (0 = Sequential)},
+            ylabel={Average Time (s)},
+            xtick={0,1,2,4,6,8,10},
+            grid=both,
+            title={Average Execution Time Comparison}
+        ]
+            \addplot[color=blue, mark=square] coordinates {
+                (0, 8.77)
+                (1, 8.27)
+                (2, 6.48)
+                (4, 5.66)
+                (6, 6.21)
+                (8, 6.06)
+                (10, 6.28)
+            };
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Average time calculated from 3 attempts per configuration.}
+\end{figure}
+
+\section{Analysis}
+The results demonstrate a clear performance improvement when moving from a sequential implementation to a parallel one. The average execution time dropped from 8.77s (sequential) to 5.66s (4 threads), representing a significant speedup. 
+
+However, we observe diminishing returns beyond 4 threads, with execution times slightly increasing or stagnating. This could be due to the overhead of thread management, data synchronization, or the specific characteristics of the DNA sequences being processed, where the parallelizable portions of the workload are exhausted. The optimal performance in this test set was achieved with 4 threads.
+
+\section{Conclusion}
+Parallelization using Rust and the \texttt{rayon} library effectively reduces the processing time for bioinformatics tasks. For the given dataset and hardware, a 4-thread configuration provided the best balance between concurrency and overhead.
+
+\end{document}
